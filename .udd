@@ -3,5 +3,9 @@
   "title": "PRISM",
   "type": "dream",
   "dreamTalk": "PRISM.gif",
-  "radicleId": "rad:z3LxXasuu5ndKoJDWrASiyifRs1bd"
+  "radicleId": "rad:z3LxXasuu5ndKoJDWrASiyifRs1bd",
+  "submodules": [
+    "rad:z2ww5KmwD7ZQQzjS6wMW56XUxKaTH"
+  ],
+  "supermodules": []
 }
