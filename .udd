@@ -2,8 +2,15 @@
   "uuid": "a056c13a-5945-4a4d-9a1e-d14b3866c620",
   "title": "TorrentPlayer",
   "type": "dream",
-  "dreamTalk": "",
+  "dreamTalk": "TorrentPlayer.png",
   "radicleId": "rad:z2ww5KmwD7ZQQzjS6wMW56XUxKaTH",
   "submodules": [],
-  "supermodules": []
+  "supermodules": [
+    {
+      "radicleId": "rad:z3aPLEw63YujXByz6rrKpfPVRV1U9",
+      "title": "The Prince of Egypt",
+      "atCommit": "d86e01e221fd448a69bc977e1af82ee867b14eb9",
+      "addedAt": 1770575771443
+    }
+  ]
 }
