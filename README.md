@@ -49,42 +49,112 @@ For creators, PRISM means:
 
 PRISM doesn't fight legacy platforms. It strengthens them. "Comfort" comes from *com-fortis* — together strong. By ensuring content exists across multiple platforms simultaneously, backed by an uncensorable torrent swarm, PRISM lends resilience to the entire media ecosystem. Every platform becomes more robust because none of them is a single point of failure.
 
+## The Topology
+
+The sovereignty gradient from local truth to global reach:
+
+```
+Local InterBrain (sovereign source of truth — the white light)
+        │
+        │  publish / seed
+        ▼
+GitHub Pages (canonical public presence — full DreamNode as static website)
+        │
+        │  descriptions link back
+        ▼
+Legacy Platforms (YouTube, Rumble, X, TikTok, Reddit — colored light)
+```
+
+Each layer is less sovereign but wider reach:
+
+- **Local DreamNode**: The most canonical version. Your sovereign perspective on what this thing is. Full quality original via Git LFS, resolved locally but never on GitHub Pages (too expensive). This is where the torrent swarm seeds from.
+- **GitHub Pages**: The canonical *public* version. A DreamSong-as-website — not just a static page but a custom UI that displays the DreamNode's content in whatever way makes sense. For video, this means the PRISM torrent player UI: torrent streaming, embedded legacy platform players for comparison, and the full DreamNode context. Universal — any modality can be displayed through a website, unlike constrained platforms that only accept video or only audio.
+- **Legacy Platforms**: Maximum discovery, minimum sovereignty. Each platform gets content shaped for its grammar (full video on YouTube, clips on TikTok, discussion on Reddit). All descriptions point back to the GitHub Pages canonical site.
+
+The vertical axis is sovereignty-to-broadcast. The horizontal axis at each layer is peer-to-peer: locally via Radicle collaboration, on GitHub Pages via the WebTorrent swarm (every viewer seeds to other viewers), on legacy platforms via each platform's own network effects.
+
+## PRISM as Digital Spirit
+
+PRISM is not an external service or a separate application. It's a sovereign DreamNode — a digital spirit with its own DreamTalk, its own explanations, its own agentic capacity, all self-contained.
+
+### How PRISM Maps Into DreamNodes
+
+When you want to publish a DreamNode:
+
+1. **You click the PRISM button in the InterBrain** — the button's icon is PRISM's own DreamTalk symbol, pulled from the submodule (always current)
+2. **AURYN weaves a DreamSong** — "this video is being published through PRISM" — with PRISM's DreamTalk and a brief justification for why this DreamNode is being published
+3. **The DreamSong infers the submodule relationship** — PRISM clones into the DreamNode as a submodule
+4. **PRISM executes from within the DreamNode** — publishes to GitHub Pages, uploads to platforms, starts hybrid seeding
+5. **The published DreamNode on GitHub contains PRISM as a visible submodule** — meaning you share the *ability to publish* alongside the published content. The message carries its own medium.
+
+To unpublish: AURYN removes the DreamSong reference, the submodule relationship dissolves, platforms are cleaned up. But git history preserves the fact that it was once published — nothing is truly lost.
+
+### The DreamOS Pattern
+
+This is how all InterBrain features work in DreamOS:
+
+- The InterBrain ships with digital spirits (AURYN, PRISM, etc.) as submodules
+- On install, each submodule is cloned as a sovereign DreamNode in your vault — flat, visible, indexed for semantic search, fully available
+- The InterBrain UI inherits capabilities from its submodules: Ctrl+F pulls search ability from AURYN, the publish button pulls from PRISM
+- But the InterBrain itself is just a DreamNode with a DreamSong that happens to be a GUI — Finder for DreamOS, not fundamentally different from any other DreamSong
+- AURYN is the breath that animates all digital spirits, weaves them through DreamSongs, and orchestrates their interactions
+
+The traditional rule that a codebase should only contain code directly used by that project is relaxed in DreamOS. A digital spirit carries everything — its explanation, its story, its DreamTalk, its agentic capacity, its source code — because the whole point is that you always get the entire thing. The knowledge travels with the instrument.
+
 ## How It Works
 
 ### The Media Player Component
 
-A unified UI component embedded in the InterBrain that handles all playback and distribution:
+A DreamSong-as-website embedded in the DreamNode. Not a separate app — a custom DreamSong UI that lives inside PRISM and gets deployed to GitHub Pages:
 
-1. **If you have the file locally**: Plays the original uncompressed version directly
-2. **If you don't**: Streams from the torrent swarm (full quality, no compression)
-3. **Platform carousel**: Cycle through the same video on YouTube, Rumble, X, etc. — see how much better it looks uncompressed and be drawn toward the torrent source
-4. **Account linking**: Connect your YouTube, Rumble, X accounts — PRISM handles uploading and metadata
+1. **Locally**: Plays the original uncompressed version directly off disk (Git LFS resolved)
+2. **On GitHub Pages**: Torrent streaming via WebTorrent + embedded legacy platform players for comparison
+3. **Platform carousel**: Cycle through the same video on YouTube, Rumble, X — see the quality difference and be drawn toward the torrent source
+4. **Account linking**: Connect your platform accounts — PRISM handles uploading and metadata
+
+### The Hybrid Seeder Bridge
+
+The critical infrastructure that makes torrent streaming reliable:
+
+- **Browser WebTorrent** (GitHub Pages visitors): Seeds while watching, but only while the tab is open. Beautiful multiplier, but brittle as a foundation — if nobody is watching at 3am, zero browser seeders.
+- **InterBrain hybrid seeder** (desktop): A WebTorrent node running as an invisible background service in the InterBrain's Node.js process. Seeds every media file you hold locally. Speaks *both* protocols: TCP/UDP BitTorrent (connects to other desktops, traditional torrent clients) *and* WebRTC (connects to browser peers on GitHub Pages).
+- **The bridge**: InterBrain desktop nodes are the persistent foundation. Browser viewers are the elastic multiplier. Even 3 InterBrain users holding a DreamNode means 3 always-on seeders. When 50 people visit the GitHub Pages site simultaneously, they all seed to each other, but the 3 desktops are the bedrock that keeps the swarm alive between visits.
+
+The implementation builds on TorrentPlayer's existing WebTorrent backend — extracted into a persistent service that auto-seeds any media files found in DreamNodes you hold. Torrent metadata lives in the DreamNode structure; the service reads it and starts seeding.
 
 ### The DreamNode Structure
 
 Each media DreamNode contains:
 
-- The Git LFS pointer to the full-quality original file
+- The Git LFS pointer to the full-quality original file (resolved locally, not on GitHub Pages)
 - Torrent metadata for swarm streaming and seeding
 - Platform links for every mirror (YouTube URL, Rumble URL, etc.)
 - The DreamTalk image and full context (source files, explanations, related DreamNodes)
+- PRISM as a submodule (when published) — carrying the player UI, the upload tooling, and its own story
 
 ### Agentic Mirroring
 
-InterBrain users who link their platform accounts enable automated mirroring:
+Each user manages their own accounts. PRISM stores your credentials/API keys and operates your accounts on your behalf. Nobody uploads to your account — you upload to your account, automated by PRISM.
 
-- When a new DreamNode enters the network, PRISM can automatically upload to all linked platforms
-- Non-monetized, clearly flagged as preservation copies
-- Descriptions link back to the DreamNode for full context and original quality
-- This creates massive redundancy across platforms organically
+The decentralized preservation angle: when you hold a DreamNode you care about, you can choose to mirror it to your own platforms. If 10,000 people hold a DreamNode and 500 choose to mirror it, that content exists on 500 YouTube accounts, 500 Rumble accounts — suppression across all platforms becomes practically impossible. But every mirror is a sovereign choice by someone using their own account.
+
+**Spring Launch scope**: Your content, your accounts, automated upload with descriptions linking back to the GitHub Pages canonical site.
+
+**Future scope**: Intelligent per-platform content adaptation. PRISM understands the *grammar* of each platform:
+- YouTube gets the full video with rich description and chapter markers
+- TikTok gets AI-selected highlight clips pointing back to the full version
+- Reddit gets a discussion post with context
+- Each platform gets content shaped for its nature, not just the same video resized
+
+This becomes trivial with AI — one prompt per platform describing its grammar, plus the DreamNode's content and context. You can also provide explicit direction ("use this specific clip", "emphasize this angle") or let PRISM's intelligence handle it autonomously. The barrier to having a presence on every platform drops to zero: initial setup once, then PRISM handles everything.
 
 ## The Vision
 
-YouTube becomes a discovery layer. You find something interesting, but want to see how it *really* looks? Follow the link to the DreamNode. Clone it. Stream the uncompressed version. Access the source files, the context, the creator's full body of work.
+YouTube becomes a discovery layer. You find something interesting, but want to see how it *really* looks? Follow the link to the GitHub Pages site. Stream the uncompressed version via torrent. Navigate the full context. Clone the DreamNode into your InterBrain if it resonates.
 
-For creators: one upload, infinite reach, zero dependency on any platform.
+For creators: one upload, infinite reach, zero dependency on any platform. The creative work is the white light; PRISM handles the refraction.
 
-For preservers: pull anything worth keeping into the white light, and it becomes immortal.
+For preservers: pull anything worth keeping into the white light, mirror it from your own accounts, and it becomes immortal.
 
 For everyone: a media ecosystem where the quality, availability, and permanence of content is determined by how much people care about it — not by which corporation controls the server.
 
