@@ -158,6 +158,11 @@ For preservers: pull anything worth keeping into the white light, mirror it from
 
 For everyone: a media ecosystem where the quality, availability, and permanence of content is determined by how much people care about it — not by which corporation controls the server.
 
+## Research & Documentation
+
+- **[Platform API Research](docs/platform-api-research.md)** — Comprehensive feasibility analysis of YouTube, Rumble, X, TikTok, Reddit, and Instagram APIs for automated video publishing. Covers auth flows, upload capabilities, link policies, rate limits, and credential storage.
+- **[Browser Automation Research](docs/browser-automation-research.md)** — The Puppeteer/Playwright route: profile-based approach, anti-detection state of the art, existing open-source upload tools, account ban risk, session persistence, and the hybrid API + browser automation architecture.
+
 ## Submodules
 
 - **TorrentPlayer**: The streaming video player that plays torrent magnet links — the foundational transport layer that makes PRISM's source of truth possible
