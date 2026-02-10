@@ -105,12 +105,28 @@ The traditional rule that a codebase should only contain code directly used by t
 
 ### The Media Player Component
 
-A DreamSong-as-website embedded in the DreamNode. Not a separate app — a custom DreamSong UI that lives inside PRISM and gets deployed to GitHub Pages:
+PRISM's core visible form is a **UI component** — an embeddable media player. Not a website, not a page — an element. This distinction matters.
+
+In the browser, there is no foundational difference between a full page and an embedded element. The DOM doesn't care if the player is the root of the page or nested three levels deep inside another DreamSong. The same component serves both roles:
+
+- **As PRISM's own DreamSong** (standalone): The player IS the page. Full-screen, the media player is the direct child of the DOM root. This is how PRISM presents itself — a video about PRISM, playing in PRISM's own player, mirrored across platforms. Self-referential. The medium demonstrating itself.
+
+- **Embedded in a video project's DreamSong**: A video project imports PRISM as a submodule. The project's custom GitHub Pages site pulls the player component via relative import from the submodule. The player becomes one element among others in the project's presentation — alongside text, context, related DreamNodes, whatever the creator wants.
+
+This is how DreamSongs compose. A DreamSong can contain other DreamSongs. PRISM's DreamSong (the player) lives inside a video project's DreamSong (the website). The video project's DreamSong might live inside a larger portfolio's DreamSong. Each level is a living arrangement of symbols — nonlinear, interactive, recursive.
+
+**The DreamTalk / DreamSong relationship crystallizes here:**
+
+- **DreamTalk** = the thumbnail symbol. Static. Compressed essence. Used as a button face in the InterBrain, as a reference in DreamSong canvases, as the icon that represents PRISM everywhere it appears.
+- **DreamSong** = the zoomed-in interactive experience. For PRISM, this is the media player itself — not documentation about the player, but the actual functional component. A living symbol system rather than a static description.
+
+**The player's affordances:**
 
 1. **Locally**: Plays the original uncompressed version directly off disk (Git LFS resolved)
 2. **On GitHub Pages**: Torrent streaming via WebTorrent + embedded legacy platform players for comparison
 3. **Platform carousel**: Cycle through the same video on YouTube, Rumble, X — see the quality difference and be drawn toward the torrent source
-4. **Account linking**: Connect your platform accounts — PRISM handles uploading and metadata
+4. **Mirror management**: Shows all platforms where this content is mirrored, their status, and links back to this canonical view
+5. **Account linking**: Connect your platform accounts — PRISM handles uploading and metadata
 
 ### The Hybrid Seeder Bridge
 
