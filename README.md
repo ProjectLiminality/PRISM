@@ -148,6 +148,57 @@ The decentralized preservation angle: when you hold a DreamNode you care about, 
 
 This becomes trivial with AI — one prompt per platform describing its grammar, plus the DreamNode's content and context. You can also provide explicit direction ("use this specific clip", "emphasize this angle") or let PRISM's intelligence handle it autonomously. The barrier to having a presence on every platform drops to zero: initial setup once, then PRISM handles everything.
 
+### The Universal Adapter: Teach Once, Automate Forever
+
+PRISM doesn't depend on official APIs alone. Where APIs exist and are good (YouTube), PRISM uses them. Where APIs are hostile, expensive, or nonexistent (TikTok's approval process, X's $200/month fee, any fringe platform), PRISM uses browser automation driven by recorded macros.
+
+The "teach once" flow:
+
+1. PRISM opens a browser window to the target platform
+2. You perform the upload manually once while PRISM records (via Playwright codegen — producing semantic locators like "click the button labeled Upload", not brittle pixel coordinates)
+3. PRISM generalizes the recording into a reusable macro — the platform's "grammar"
+4. For subsequent uploads, PRISM replays the macro with new content
+5. This works for any platform with a web UI — YouTube, Rumble, TikTok, some obscure video site nobody's heard of, anything
+
+The four-layer resilience stack ensures macros don't break silently:
+
+1. **Deterministic replay** (fast) — Playwright semantic locators, no AI needed, runs every time
+2. **Self-healing selectors** (resilient) — when a locator fails, search the DOM for the element using stored fingerprints (ARIA role, visible text, surrounding context)
+3. **AI fallback** (adaptive) — when self-healing fails (major UI redesign), an AI agent navigates the page by understanding the task, caches the result for next time
+4. **Health monitoring** (preventive) — background checks validate selectors before uploads, detect breakage proactively
+
+Most runs are fast and free (Layer 1). Minor UI changes heal automatically (Layer 2). Major redesigns invoke AI once and cache the fix (Layer 3). The system monitors its own health (Layer 4). Human intervention is rare.
+
+### Collective Intelligence for Platform Maintenance
+
+This is where PRISM meets the InterBrain's deepest value proposition: collective intelligence through trusted relationships.
+
+**The problem**: Legacy platforms change their UIs. When YouTube moves a button or TikTok redesigns their upload page, every PRISM instance's macro breaks. AI can detect the change (screenshot delta, confidence score dropping). But reliably *operating* a changed UI is still expensive and error-prone for AI alone. For a human, it's trivial — 30 seconds to walk through the new upload flow.
+
+**The solution**: Human-machine symbiosis through the social resonance filter.
+
+1. **PRISM detects** — on every machine, background health checks notice when selector confidence drops. AI identifies the delta: "the upload button moved, the description field has a new layout."
+2. **PRISM prompts** — if the delta is strong enough (not just rounded corners on a button), PRISM asks the human: "YouTube's upload flow changed. Can you show me once?"
+3. **The human teaches** — 30-second macro recording. Trivial for a human, still exceedingly difficult and expensive for AI.
+4. **PRISM commits** — the updated macro is committed to the PRISM DreamNode
+5. **Coherence Beacon propagates** — everyone who holds PRISM receives the update through the social resonance filter
+6. **Trust guarantees quality** — the update flows through deep relationships (friends, not strangers). Every update carries provenance through the social graph. You don't inject bad macros into your friend's PRISM because your reputation travels with the update.
+
+This is fundamentally different from a centralized open-source repo where anonymous PRs update selectors. There:
+- Platforms can monitor the repo and accelerate obfuscation
+- Anonymous contributors have no accountability
+- A single point of failure (the repo maintainer)
+
+With PRISM's distributed model:
+- No single target for platforms to monitor (10,000 instances, not one repo)
+- Every update has social provenance (Alice recorded this, Bob verified it, Charlie propagated it)
+- Distributed detection (the first PRISM instance to notice a change can heal it for everyone)
+- If something breaks or is malicious, it stops at the first person who tests and rejects it
+
+The humans provide intelligence that AI can't yet match (operating novel UIs), while the machines provide scale that humans can't match (monitoring thousands of platforms continuously). And the social resonance filter provides the trust layer that neither machines nor anonymous open-source communities can provide.
+
+Over time, every human-recorded macro is implicitly a training example. The AI layer gets better at handling UI changes autonomously. The humans gradually teach themselves out of the loop — but the social trust layer remains as the verification backbone.
+
 ## The Vision
 
 YouTube becomes a discovery layer. You find something interesting, but want to see how it *really* looks? Follow the link to the GitHub Pages site. Stream the uncompressed version via torrent. Navigate the full context. Clone the DreamNode into your InterBrain if it resonates.
