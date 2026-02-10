@@ -162,6 +162,7 @@ For everyone: a media ecosystem where the quality, availability, and permanence 
 
 - **[Platform API Research](docs/platform-api-research.md)** — Comprehensive feasibility analysis of YouTube, Rumble, X, TikTok, Reddit, and Instagram APIs for automated video publishing. Covers auth flows, upload capabilities, link policies, rate limits, and credential storage.
 - **[Browser Automation Research](docs/browser-automation-research.md)** — The Puppeteer/Playwright route: profile-based approach, anti-detection state of the art, existing open-source upload tools, account ban risk, session persistence, and the hybrid API + browser automation architecture.
+- **[Universal Adapter Research](docs/universal-adapter-research.md)** — The "teach once, automate forever" architecture: macro recording (Playwright codegen, Chrome DevTools Recorder), AI browser agents (Stagehand, Browser Use, Skyvern), self-healing UI automation (Healenium pattern), Electron/Obsidian as browser engine, and the four-layer stack recommendation.
 
 ## Submodules
 
