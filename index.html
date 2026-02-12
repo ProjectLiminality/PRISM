@@ -468,7 +468,7 @@
         var file = torrent.files.reduce(function(a, b) { return a.length > b.length ? a : b; });
 
         transition('STREAMING');
-        file.renderTo(player.video, function(err) {
+        file.renderTo(player.video, { controls: false, autoplay: false }, function(err) {
           if (err) { showError(err.message || 'Failed to render video'); cleanup(); transition('EMPTY'); }
         });
         player.play();
