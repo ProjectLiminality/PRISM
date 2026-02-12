@@ -20,9 +20,6 @@
 const http = require('http');
 const path = require('path');
 
-// Resolve webtorrent from PRISM's own node_modules
-const WebTorrent = require(path.join(__dirname, 'node_modules', 'webtorrent'));
-
 class PRISMBridge {
   constructor() {
     this.client = null;
@@ -36,6 +33,9 @@ class PRISMBridge {
    * @returns {Promise<number>} The port the HTTP server is listening on.
    */
   async start() {
+    // WebTorrent v2+ is ESM-only — must use dynamic import()
+    const wtPath = path.join(__dirname, 'node_modules', 'webtorrent', 'index.js');
+    const { default: WebTorrent } = await import(wtPath);
     this.client = new WebTorrent();
 
     return new Promise((resolve, reject) => {
