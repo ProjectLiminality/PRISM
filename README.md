@@ -130,20 +130,27 @@ This is how DreamSongs compose. A DreamSong can contain other DreamSongs. PRISM'
 
 ### The Hybrid Seeder Bridge
 
-The critical infrastructure that makes torrent streaming reliable:
+The critical infrastructure that makes torrent streaming reliable. **Implemented and working.**
 
-- **Browser WebTorrent** (GitHub Pages visitors, PRISM's index.html): Pure WebRTC. Seeds while watching, but only while the tab is open. Beautiful multiplier, but brittle as a foundation — if nobody is watching at 3am, zero browser seeders. This is the **current implementation** — a single self-contained `index.html` that loads WebTorrent from CDN, no server required.
-- **InterBrain hybrid seeder** (desktop): A `webtorrent-hybrid` node running as an invisible background service inside the host app. Seeds every media file you hold locally. Speaks *both* protocols: TCP/UDP BitTorrent (connects to traditional torrent clients like qBittorrent, Transmission) *and* WebRTC (connects to browser peers on GitHub Pages). This is the **future implementation** — lives in the InterBrain plugin, not in PRISM's index.html.
-- **The bridge**: InterBrain desktop nodes are the persistent foundation. Browser viewers are the elastic multiplier. Even 3 InterBrain users holding a DreamNode means 3 always-on seeders. When 50 people visit the GitHub Pages site simultaneously, they all seed to each other, but the 3 desktops are the bedrock that keeps the swarm alive between visits.
+**Two modes, one UI:**
 
-**The UI is the same either way.** PRISM's `index.html` uses the browser WebTorrent API. When running inside an InterBrain with the hybrid bridge enabled, the desktop's TCP/UDP peers feed into the same swarm — the browser UI just sees more peers. The hybrid capability is invisible to the HTML; it's a feature of the host app.
+- **Browser mode** (GitHub Pages visitors): Pure WebRTC via WebTorrent CDN. Seeds while watching, but only while the tab is open. Beautiful multiplier, but brittle as a foundation — if nobody is watching at 3am, zero browser seeders. No server required.
+- **Bridge mode** (Electron desktop — Obsidian/InterBrain): PRISM's `bridge.js` runs a Node.js WebTorrent client with a local HTTP server. Speaks *both* protocols simultaneously: TCP/UDP BitTorrent (connects to traditional torrent clients like qBittorrent, Transmission, the full swarm of thousands of peers) *and* WebRTC (connects to browser peers on GitHub Pages). Browser viewers who stream from the GitHub Pages site are seeded by desktop InterBrain users — the desktops are the persistent bedrock, the browsers are the elastic multiplier.
+
+**How bridge detection works:**
+
+The `index.html` doesn't know in advance which mode it's in. On load, it sends a `prism-bridge-probe` postMessage to its parent window. If the parent is an InterBrain with the bridge running, it responds with `{ type: 'prism-bridge', port: N }` — the port of the local HTTP server. If no response comes within 300ms, the iframe falls back to browser WebTorrent. The UI is identical either way.
+
+In bridge mode, the iframe uses standard HTTP requests to the local server: `POST /add` to submit a magnet link, `GET /status/:hash` to poll for readiness, `GET /stream/:hash` for video streaming with full HTTP range request support (seeking works natively).
+
+**The dual-protocol trick:**
+
+Electron has Chromium's WebRTC built in. Rather than requiring the `wrtc` npm module (native compilation headaches), `bridge.js` passes Chromium's own `RTCPeerConnection` to WebTorrent via `globalThis.WRTC`. Zero additional native dependencies — just `webtorrent@1.9.7` (CJS, compatible with Electron's `require()`). The result: one WebTorrent client that simultaneously connects to TCP/UDP peers (traditional BitTorrent swarm) and WebRTC peers (browser viewers). A desktop user watching a video in the InterBrain automatically seeds to everyone viewing the same video on GitHub Pages.
 
 **Host app implementations:**
 
-- **Electron** (Obsidian/InterBrain today): Node.js built into the runtime. `require('webtorrent-hybrid')` runs in-process. Zero separate server. Opens with the app, closes with the app.
-- **Tauri** (future DreamOS): Rust backend, no Node.js. Two paths: (1) native Rust BitTorrent library (e.g. `libtorrent` bindings) for fully in-process TCP/UDP, or (2) Tauri sidecar mechanism to bundle a standalone hybrid binary. Either way, same UX — open the app, it works. No terminal, no process management.
-
-The `index.html` doesn't need to know which backend powers it. It's the final form for the UI layer.
+- **Electron** (Obsidian/InterBrain today): **Implemented.** The InterBrain detects `bridge.js` + `node_modules/webtorrent` inside a DreamNode, `require()`s the bridge, starts it, and relays the port to the iframe via postMessage. Works in both the circular card view and fullscreen mode. Opens with the view, closes with the view.
+- **Tauri** (future DreamOS): Rust backend, no Node.js. Two paths: (1) native Rust BitTorrent library (e.g. `libtorrent` bindings) for fully in-process TCP/UDP, or (2) Tauri sidecar mechanism to bundle a standalone hybrid binary. Either way, same UX — the iframe's postMessage protocol is host-agnostic.
 
 ### The DreamNode Structure
 
@@ -240,19 +247,33 @@ For everyone: a media ecosystem where the quality, availability, and permanence 
 
 ## Current State
 
-PRISM's player is a single self-contained `index.html` — no build step, no server, no dependencies beyond the WebTorrent CDN script. It runs identically in a browser tab, an Obsidian iframe, a Tauri webview, or on GitHub Pages.
+PRISM is a self-contained DreamNode with a living UI (`index.html`) and a hybrid torrent bridge (`bridge.js`). No build step. Runs identically in a browser tab (GitHub Pages) or an Obsidian iframe (InterBrain), with the bridge activating automatically in Electron.
 
 **What works now:**
-- Browser-only WebTorrent (WebRTC peers)
-- Drag-and-drop magnet links / .webloc files
-- Streaming video player with custom controls
+- Dual-mode torrent engine: bridge (TCP/UDP + WebRTC) in Electron, browser WebTorrent (WebRTC only) on GitHub Pages
+- Seamless bridge detection via postMessage — zero user-facing difference between modes
+- Hybrid seeder bridge speaks both protocols simultaneously via Chromium's native WebRTC (`globalThis.WRTC`)
+- HTTP range-request streaming in bridge mode (native seeking support)
+- Custom video player with full controls (play/pause, seek, volume, fullscreen)
 - State machine: EMPTY → LOADING → STREAMING → POST_PLAY
 - Download progress overlay, peer count, speed display
+- InterBrain integration: bridge auto-starts when PRISM's custom UI is shown (card view + fullscreen)
 
-**What's next (InterBrain plugin, not PRISM itself):**
-- Hybrid seeder bridge (TCP/UDP + WebRTC) running inside Electron/Tauri
-- Auto-seeding of media files from held DreamNodes
+**File structure:**
+```
+PRISM/
+├── index.html      # Self-contained UI — dual-mode player, pure black/white, zero external deps
+├── bridge.js       # Node.js hybrid bridge — HTTP server + WebTorrent + globalThis.WRTC
+├── package.json    # webtorrent@1.9.7 (CJS for Electron require())
+├── PRISM.png       # DreamTalk symbol
+├── README.md       # This file
+└── node_modules/   # webtorrent + deps (npm install)
+```
+
+**What's next:**
+- Auto-seeding of media files from held DreamNodes (background bridge, not just when UI is open)
 - Platform mirroring via API + browser automation
+- GitHub Pages publishing pipeline
 
 ## Test Magnet
 
