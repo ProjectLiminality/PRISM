@@ -1,7 +1,7 @@
 {
 	"nodes":[
 		{"id":"d2335688df5e6a66","type":"text","x":400,"y":0,"width":360,"height":208,"text":"PRISM refracts one source of truth across every platform. The white light is the uncompressed original, held and streamed through the torrent swarm. TorrentPlayer is that white light engine — the transport layer that makes everything else possible."},
-		{"id":"9803d4f4d819379b","type":"file","x":400,"y":283,"width":360,"height":360,"file":"Torrentplayer/TorrentPlayer.png"},
+		{"id":"9803d4f4d819379b","type":"file","x":400,"y":283,"width":360,"height":360,"file":"TorrentPlayer.png"},
 		{"id":"99df744dd7a74c1e","type":"text","x":810,"y":347,"width":360,"height":232,"text":"The foundational transport layer. TorrentPlayer provides the torrent streaming capability that makes PRISM's source of truth possible — the white light that all platform mirrors refract from. Without torrent-based streaming, there is no uncensorable, uncompressed, decentralized source of truth."}
 	],
 	"edges":[

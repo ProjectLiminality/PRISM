@@ -1,0 +1,24 @@
+{
+  "mergedAt": "2026-02-12T19:18:05.292Z",
+  "ancestors": [
+    {
+      "uuid": "44ee7718-c42b-4483-a090-098d32fc9dca",
+      "title": "PRISM",
+      "radicleId": "rad:z3LxXasuu5ndKoJDWrASiyifRs1bd",
+      "type": "dream",
+      "lastKnownPath": "/Users/davidrug/RealDealVault/PRISM",
+      "mergeRole": "primary"
+    },
+    {
+      "uuid": "a056c13a-5945-4a4d-9a1e-d14b3866c620",
+      "title": "TorrentPlayer",
+      "radicleId": "rad:z2ww5KmwD7ZQQzjS6wMW56XUxKaTH",
+      "type": "dream",
+      "lastKnownPath": "/Users/davidrug/RealDealVault/Torrentplayer",
+      "mergeRole": "secondary"
+    }
+  ],
+  "mergeCommit": "",
+  "mergedBy": "auryn",
+  "mergeType": "absorb"
+}

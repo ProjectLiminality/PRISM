@@ -4,9 +4,7 @@
   "type": "dream",
   "dreamTalk": "PRISM.png",
   "radicleId": "rad:z3LxXasuu5ndKoJDWrASiyifRs1bd",
-  "submodules": [
-    "rad:z2ww5KmwD7ZQQzjS6wMW56XUxKaTH"
-  ],
+  "submodules": [],
   "supermodules": [
     {
       "radicleId": "rad:zDvap1h3WQCkpDLwmszhkQfph5AY",
