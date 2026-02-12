@@ -118,7 +118,15 @@ class PRISMBridge {
           }
         }
 
-        const torrent = this.client.add(magnet);
+        // Ensure WSS trackers are always included so the bridge is
+        // discoverable by browser WebRTC peers (the whole point).
+        // WebTorrent v1.x may replace magnet trackers with its own defaults.
+        const wssTrackers = [
+          'wss://tracker.openwebtorrent.com',
+          'wss://tracker.webtorrent.dev',
+          'wss://tracker.btorrent.xyz'
+        ];
+        const torrent = this.client.add(magnet, { announce: wssTrackers });
         const infoHash = torrent.infoHash || 'pending';
 
         torrent.on('infoHash', () => {

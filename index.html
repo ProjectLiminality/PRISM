@@ -563,6 +563,9 @@
 
     // ── Browser mode: WebRTC via browser WebTorrent ──
     function startMagnetBrowser(magnet) {
+      // Remove any existing torrent with the same infoHash to avoid double-pipe
+      client.torrents.slice().forEach(function(t) { t.destroy(); });
+
       var torrent = client.add(magnet, {
         announce: [
           'wss://tracker.openwebtorrent.com',
@@ -571,6 +574,7 @@
         ]
       });
       currentTorrent = torrent;
+      var rendered = false;
 
       infoInterval = setInterval(function() {
         if (state !== 'LOADING') { clearInterval(infoInterval); infoInterval = null; return; }
@@ -581,13 +585,18 @@
       }, 1000);
 
       torrent.on('ready', function() {
+        if (rendered) return;
+        rendered = true;
         if (infoInterval) { clearInterval(infoInterval); infoInterval = null; }
         var file = torrent.files.reduce(function(a, b) { return a.length > b.length ? a : b; });
         transition('STREAMING');
         file.renderTo(player.video, { controls: false, autoplay: false }, function(err) {
-          if (err) { showError(err.message || 'Failed to render video'); cleanup(); transition('EMPTY'); }
+          if (err) { showError(err.message || 'Failed to render video'); cleanup(); transition('EMPTY'); return; }
         });
-        player.play();
+        player.video.addEventListener('loadeddata', function onLoaded() {
+          player.video.removeEventListener('loadeddata', onLoaded);
+          player.play();
+        });
         player.setStreaming(true);
       });
 
