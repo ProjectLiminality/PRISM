@@ -1,5 +1,7 @@
-
-/.DS_Store
-/.gpte_consent
-/memory
-/workspace/__pycache__
+.DS_Store
+.gpte_consent
+.env
+memory/
+node_modules/
+dist/
+__pycache__/
