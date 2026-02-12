@@ -5,6 +5,6 @@
   "description": "PRISM hybrid WebTorrent bridge for Electron hosts",
   "main": "bridge.js",
   "dependencies": {
-    "webtorrent": "^2.5.1"
+    "webtorrent": "^1.9.7"
   }
 }
