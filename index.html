@@ -10,9 +10,9 @@
       --bg: #000;
       --bg-hover: #000;
       --text: #fff;
-      --text-dim: rgba(255,255,255,0.4);
-      --border: rgba(255,255,255,0.2);
-      --error: #c0392b;
+      --text-dim: #fff;
+      --border: #fff;
+      --error: #FF644E;
     }
 
     * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -36,7 +36,7 @@
       border: 2px dashed var(--border); border-radius: 16px;
       transition: border-color 0.2s, background 0.2s; cursor: default;
     }
-    .dropzone--active { border-color: #fff; background: rgba(255,255,255,0.05); }
+    .dropzone--active { border-color: #fff; }
     .dropzone__icon { font-size: 3rem; color: #fff; }
     .dropzone__title { font-size: 1.5rem; font-weight: 600; letter-spacing: -0.02em; }
     .dropzone__hint { color: var(--text-dim); font-size: 0.9rem; }
@@ -54,7 +54,7 @@
       border: none; border-radius: 8px; font-weight: 600; font-size: 0.85rem;
       cursor: pointer; transition: opacity 0.2s;
     }
-    .dropzone__go:hover { opacity: 0.85; }
+    .dropzone__go:hover { opacity: 1; }
 
     /* ── Loader ── */
     .loader { display: flex; flex-direction: column; align-items: center; gap: 1.2rem; }
@@ -84,28 +84,27 @@
     .player__controls--visible, .player:hover .player__controls { opacity: 1; }
     .player__btn {
       background: none; border: none; color: #fff; font-size: 1.1rem;
-      cursor: pointer; padding: 0.2rem 0.4rem; opacity: 0.9;
-      transition: opacity 0.2s; line-height: 1;
+      cursor: pointer; padding: 0.2rem 0.4rem;
+      line-height: 1;
     }
-    .player__btn:hover { opacity: 1; }
     .player__status-dot {
       width: 8px; height: 8px; border-radius: 50%; background: var(--text-dim);
       flex-shrink: 0; transition: background 0.3s;
     }
     .player__status-dot--active { background: #fff; animation: pulse 1.5s ease-in-out infinite; }
     @keyframes pulse {
-      0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(255,255,255,0.3); }
-      50% { opacity: 0.7; box-shadow: 0 0 8px 4px rgba(255,255,255,0.15); }
+      0%, 100% { box-shadow: 0 0 0 0 #fff; }
+      50% { box-shadow: 0 0 8px 4px #fff; }
     }
     .player__seek-wrapper { flex: 1; position: relative; height: 20px; display: flex; align-items: center; }
     .player__download-progress {
       position: absolute; left: 0; top: 50%; transform: translateY(-50%);
-      height: 4px; background: rgba(255,255,255,0.3); border-radius: 2px;
+      height: 4px; background: #fff; border-radius: 2px;
       width: 0%; pointer-events: none; transition: width 0.5s;
     }
     .player__seek {
       width: 100%; height: 4px; -webkit-appearance: none; appearance: none;
-      background: rgba(255,255,255,0.2); border-radius: 2px; outline: none;
+      background: #fff; border-radius: 2px; outline: none;
       cursor: pointer; position: relative; z-index: 1;
     }
     .player__seek::-webkit-slider-thumb {
@@ -117,12 +116,12 @@
       background: #fff; cursor: pointer; border: none;
     }
     .player__time {
-      font-size: 0.75rem; color: rgba(255,255,255,0.6); font-variant-numeric: tabular-nums;
+      font-size: 0.75rem; color: #fff; font-variant-numeric: tabular-nums;
       white-space: nowrap; min-width: 85px; text-align: center;
     }
     .player__volume {
       width: 70px; height: 4px; -webkit-appearance: none; appearance: none;
-      background: rgba(255,255,255,0.2); border-radius: 2px; outline: none; cursor: pointer;
+      background: #fff; border-radius: 2px; outline: none; cursor: pointer;
     }
     .player__volume::-webkit-slider-thumb {
       -webkit-appearance: none; width: 10px; height: 10px;
@@ -137,18 +136,18 @@
     .post-play {
       position: absolute; inset: 0; display: flex; flex-direction: column;
       align-items: center; justify-content: center; gap: 1.5rem;
-      background: rgba(0, 0, 0, 0.7); z-index: 10;
+      background: #000; z-index: 10;
     }
     .post-play__title { font-size: 1.3rem; font-weight: 500; }
     .post-play__actions { display: flex; gap: 0.8rem; }
     .post-play__btn {
       padding: 0.6rem 1.4rem; border-radius: 8px; font-size: 0.9rem; font-weight: 500;
-      cursor: pointer; transition: opacity 0.2s, background 0.2s;
+      cursor: pointer;
       border: 1px solid var(--border); background: transparent; color: var(--text);
     }
     .post-play__btn:hover { background: var(--bg-hover); }
     .post-play__btn--primary { background: var(--text); color: var(--bg); border-color: var(--text); }
-    .post-play__btn--primary:hover { opacity: 0.85; }
+    .post-play__btn--primary:hover { opacity: 1; }
 
     /* ── Error toast ── */
     .error-toast {
