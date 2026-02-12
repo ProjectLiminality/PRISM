@@ -1,0 +1,10 @@
+{
+  "name": "prism-bridge",
+  "version": "1.0.0",
+  "private": true,
+  "description": "PRISM hybrid WebTorrent bridge for Electron hosts",
+  "main": "bridge.js",
+  "dependencies": {
+    "webtorrent": "^2.5.1"
+  }
+}

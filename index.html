@@ -164,10 +164,58 @@
 <body>
   <div id="app"></div>
   <script>
-    // ── WebTorrent client (browser-only, WebRTC peers) ──
-    var client = new WebTorrent();
+    // ── Bridge detection ──
+    // If running inside an Electron host (Obsidian/InterBrain), the parent
+    // sends { type: 'prism-bridge', port: N } via postMessage. We use the
+    // bridge's local HTTP server for TCP/UDP torrent access. Otherwise we
+    // fall back to browser WebTorrent (WebRTC only).
+    var bridgePort = null;
+    var bridgeReady = false;
+    var pendingMagnet = null;
+    var currentInfoHash = null;
+    var statusInterval = null;
+    var client = null; // browser WebTorrent, created only if no bridge
     var currentTorrent = null;
     var infoInterval = null;
+
+    window.addEventListener('message', function(e) {
+      if (e.data && e.data.type === 'prism-bridge') {
+        bridgePort = e.data.port;
+        bridgeReady = true;
+        console.log('[PRISM] Bridge detected on port ' + bridgePort);
+      }
+    });
+
+    // Ask parent for bridge (parent responds if bridge is running)
+    try { window.parent.postMessage({ type: 'prism-bridge-probe' }, '*'); } catch(e) {}
+
+    // Wait briefly for bridge response before initializing
+    setTimeout(function() {
+      if (!bridgeReady) {
+        // No bridge — use browser WebTorrent
+        if (typeof WebTorrent !== 'undefined') {
+          client = new WebTorrent();
+          console.log('[PRISM] Browser mode (WebRTC only)');
+        }
+      }
+      render();
+    }, 300);
+
+    // ── Bridge HTTP helpers ──
+    function bridgeUrl(path) { return 'http://127.0.0.1:' + bridgePort + path; }
+
+    function bridgeAdd(magnet) {
+      return fetch(bridgeUrl('/add'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ magnet: magnet })
+      }).then(function(r) { return r.json(); });
+    }
+
+    function bridgeStatus(infoHash) {
+      return fetch(bridgeUrl('/status/' + infoHash))
+        .then(function(r) { return r.json(); });
+    }
 
     function parseWebloc(xmlText) {
       var doc = new DOMParser().parseFromString(xmlText, 'text/xml');
@@ -443,12 +491,78 @@
 
     function transition(s) { state = s; render(); }
 
+    // ── Start torrent: bridge mode or browser mode ──
     function startMagnet(magnet) {
       if (!magnet.startsWith('magnet:')) { showError('Not a valid magnet link'); return; }
 
       cleanup();
       transition('LOADING');
 
+      if (bridgeReady) {
+        startMagnetBridge(magnet);
+      } else if (client) {
+        startMagnetBrowser(magnet);
+      } else {
+        showError('No torrent engine available');
+        transition('EMPTY');
+      }
+    }
+
+    // ── Bridge mode: HTTP streaming via local Node.js WebTorrent ──
+    function startMagnetBridge(magnet) {
+      bridgeAdd(magnet).then(function(data) {
+        if (data.error) { showError(data.error); transition('EMPTY'); return; }
+
+        currentInfoHash = data.infoHash;
+
+        // Poll bridge for status until ready
+        statusInterval = setInterval(function() {
+          if (state !== 'LOADING') { clearInterval(statusInterval); statusInterval = null; return; }
+
+          bridgeStatus(currentInfoHash).then(function(s) {
+            var lt = document.getElementById('loader-text');
+            var lp = document.getElementById('loader-peers');
+            if (lt && s.numPeers > 0) lt.textContent = 'Buffering...';
+            if (lp) lp.textContent = s.numPeers + ' peer' + (s.numPeers !== 1 ? 's' : '') + ' \u00B7 ' + formatSpeed(s.downloadSpeed);
+
+            if (s.ready) {
+              clearInterval(statusInterval);
+              statusInterval = null;
+
+              // Stream video via HTTP range requests from bridge
+              transition('STREAMING');
+              player.video.src = bridgeUrl('/stream/' + currentInfoHash);
+              player.play();
+              player.setStreaming(true);
+
+              // Continue polling for download progress
+              statusInterval = setInterval(function() {
+                bridgeStatus(currentInfoHash).then(function(ps) {
+                  if (player) player.setDownloadProgress(ps.progress);
+                  if (ps.progress >= 1) {
+                    clearInterval(statusInterval);
+                    statusInterval = null;
+                    if (player) player.setStreaming(false);
+                  }
+                }).catch(function() {});
+              }, 1000);
+            }
+          }).catch(function(err) {
+            showError('Bridge error: ' + err.message);
+            clearInterval(statusInterval);
+            statusInterval = null;
+            transition('EMPTY');
+          });
+        }, 500);
+
+      }).catch(function(err) {
+        showError('Bridge error: ' + err.message);
+        transition('EMPTY');
+      });
+    }
+
+    // ── Browser mode: WebRTC via browser WebTorrent ──
+    function startMagnetBrowser(magnet) {
       var torrent = client.add(magnet, {
         announce: [
           'wss://tracker.openwebtorrent.com',
@@ -458,7 +572,6 @@
       });
       currentTorrent = torrent;
 
-      // Poll for peer info during loading
       infoInterval = setInterval(function() {
         if (state !== 'LOADING') { clearInterval(infoInterval); infoInterval = null; return; }
         var lt = document.getElementById('loader-text');
@@ -469,10 +582,7 @@
 
       torrent.on('ready', function() {
         if (infoInterval) { clearInterval(infoInterval); infoInterval = null; }
-
-        // Find the largest video file
         var file = torrent.files.reduce(function(a, b) { return a.length > b.length ? a : b; });
-
         transition('STREAMING');
         file.renderTo(player.video, { controls: false, autoplay: false }, function(err) {
           if (err) { showError(err.message || 'Failed to render video'); cleanup(); transition('EMPTY'); }
@@ -517,7 +627,9 @@
 
     function cleanup() {
       if (infoInterval) { clearInterval(infoInterval); infoInterval = null; }
+      if (statusInterval) { clearInterval(statusInterval); statusInterval = null; }
       if (currentTorrent) { currentTorrent.destroy(); currentTorrent = null; }
+      currentInfoHash = null;
       if (player) { player.destroy(); player = null; }
     }
 
@@ -533,8 +645,6 @@
 
     document.addEventListener('dragover', function(e) { e.preventDefault(); });
     document.addEventListener('drop', function(e) { e.preventDefault(); if (state === 'EMPTY') handleDrop(e); });
-
-    render();
   </script>
 </body>
 </html>
