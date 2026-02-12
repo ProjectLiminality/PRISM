@@ -35,6 +35,17 @@ class PRISMBridge {
   async start() {
     // webtorrent v1.x is CJS — works with require() in Electron
     const WebTorrent = require(path.join(__dirname, 'node_modules', 'webtorrent'));
+
+    // Electron has Chromium's WebRTC built in. Set globalThis.WRTC so
+    // webtorrent's tracker uses it — bridging TCP/UDP and WebRTC worlds.
+    if (typeof window !== 'undefined' && window.RTCPeerConnection && !globalThis.WRTC) {
+      globalThis.WRTC = {
+        RTCPeerConnection: window.RTCPeerConnection,
+        RTCSessionDescription: window.RTCSessionDescription,
+        RTCIceCandidate: window.RTCIceCandidate
+      };
+    }
+
     this.client = new WebTorrent();
 
     return new Promise((resolve, reject) => {
