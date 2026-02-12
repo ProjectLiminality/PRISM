@@ -132,11 +132,18 @@ This is how DreamSongs compose. A DreamSong can contain other DreamSongs. PRISM'
 
 The critical infrastructure that makes torrent streaming reliable:
 
-- **Browser WebTorrent** (GitHub Pages visitors): Seeds while watching, but only while the tab is open. Beautiful multiplier, but brittle as a foundation — if nobody is watching at 3am, zero browser seeders.
-- **InterBrain hybrid seeder** (desktop): A WebTorrent node running as an invisible background service in the InterBrain's Node.js process. Seeds every media file you hold locally. Speaks *both* protocols: TCP/UDP BitTorrent (connects to other desktops, traditional torrent clients) *and* WebRTC (connects to browser peers on GitHub Pages).
+- **Browser WebTorrent** (GitHub Pages visitors, PRISM's index.html): Pure WebRTC. Seeds while watching, but only while the tab is open. Beautiful multiplier, but brittle as a foundation — if nobody is watching at 3am, zero browser seeders. This is the **current implementation** — a single self-contained `index.html` that loads WebTorrent from CDN, no server required.
+- **InterBrain hybrid seeder** (desktop): A `webtorrent-hybrid` node running as an invisible background service inside the host app. Seeds every media file you hold locally. Speaks *both* protocols: TCP/UDP BitTorrent (connects to traditional torrent clients like qBittorrent, Transmission) *and* WebRTC (connects to browser peers on GitHub Pages). This is the **future implementation** — lives in the InterBrain plugin, not in PRISM's index.html.
 - **The bridge**: InterBrain desktop nodes are the persistent foundation. Browser viewers are the elastic multiplier. Even 3 InterBrain users holding a DreamNode means 3 always-on seeders. When 50 people visit the GitHub Pages site simultaneously, they all seed to each other, but the 3 desktops are the bedrock that keeps the swarm alive between visits.
 
-The implementation builds on TorrentPlayer's existing WebTorrent backend — extracted into a persistent service that auto-seeds any media files found in DreamNodes you hold. Torrent metadata lives in the DreamNode structure; the service reads it and starts seeding.
+**The UI is the same either way.** PRISM's `index.html` uses the browser WebTorrent API. When running inside an InterBrain with the hybrid bridge enabled, the desktop's TCP/UDP peers feed into the same swarm — the browser UI just sees more peers. The hybrid capability is invisible to the HTML; it's a feature of the host app.
+
+**Host app implementations:**
+
+- **Electron** (Obsidian/InterBrain today): Node.js built into the runtime. `require('webtorrent-hybrid')` runs in-process. Zero separate server. Opens with the app, closes with the app.
+- **Tauri** (future DreamOS): Rust backend, no Node.js. Two paths: (1) native Rust BitTorrent library (e.g. `libtorrent` bindings) for fully in-process TCP/UDP, or (2) Tauri sidecar mechanism to bundle a standalone hybrid binary. Either way, same UX — open the app, it works. No terminal, no process management.
+
+The `index.html` doesn't need to know which backend powers it. It's the final form for the UI layer.
 
 ### The DreamNode Structure
 
@@ -231,43 +238,21 @@ For everyone: a media ecosystem where the quality, availability, and permanence 
 - **[Browser Automation Research](docs/browser-automation-research.md)** — The Puppeteer/Playwright route: profile-based approach, anti-detection state of the art, existing open-source upload tools, account ban risk, session persistence, and the hybrid API + browser automation architecture.
 - **[Universal Adapter Research](docs/universal-adapter-research.md)** — The "teach once, automate forever" architecture: macro recording (Playwright codegen, Chrome DevTools Recorder), AI browser agents (Stagehand, Browser Use, Skyvern), self-healing UI automation (Healenium pattern), Electron/Obsidian as browser engine, and the four-layer stack recommendation.
 
-## Submodules
+## Current State
 
-- **TorrentPlayer**: The streaming video player that plays torrent magnet links — the foundational transport layer that makes PRISM's source of truth possible
+PRISM's player is a single self-contained `index.html` — no build step, no server, no dependencies beyond the WebTorrent CDN script. It runs identically in a browser tab, an Obsidian iframe, a Tauri webview, or on GitHub Pages.
 
+**What works now:**
+- Browser-only WebTorrent (WebRTC peers)
+- Drag-and-drop magnet links / .webloc files
+- Streaming video player with custom controls
+- State machine: EMPTY → LOADING → STREAMING → POST_PLAY
+- Download progress overlay, peer count, speed display
 
----
-
-# Merged from: TorrentPlayer
-
-# TorrentPlayer
-
-A streaming video player that plays torrent magnet links. Drop a `.webloc` file or paste a magnet URI and it starts streaming immediately.
-
-Proof of concept for the DreamOS transport layer (Git + BitTorrent).
-
-## Quick Start
-
-```bash
-npm install
-cd server && npm install && cd ..
-npm run dev
-```
-
-Opens at http://localhost:5173. Backend runs on port 3000 (proxied by Vite).
-
-## Usage
-
-1. Drag a `.webloc` file containing a magnet link onto the drop zone
-2. Or paste a magnet URI directly and press Play
-3. Video streams as it downloads — seek bar shows download progress
-4. Pulsing teal dot indicates active streaming
-
-## Architecture
-
-- **Frontend**: Vanilla TypeScript + Vite. Custom video player with state machine (EMPTY → LOADING → STREAMING → POST_PLAY)
-- **Backend**: Node.js + WebTorrent (TCP/UDP BitTorrent) + Express (HTTP range streaming) + WebSocket (progress events)
-- Vite proxies `/api` and `/ws` to the backend during development
+**What's next (InterBrain plugin, not PRISM itself):**
+- Hybrid seeder bridge (TCP/UDP + WebRTC) running inside Electron/Tauri
+- Auto-seeding of media files from held DreamNodes
+- Platform mirroring via API + browser automation
 
 ## Test Magnet
 
@@ -275,3 +260,7 @@ Big Buck Bunny (public domain):
 ```
 magnet:?xt=urn:btih:dd8255ecdc7ca55fb0bbf81323d87062db1f6d1c&dn=Big+Buck+Bunny&tr=udp%3A%2F%2Fexplodie.org%3A6969&tr=udp%3A%2F%2Ftracker.coppersurfer.tk%3A6969&tr=udp%3A%2F%2Ftracker.empire-js.us%3A1337&tr=udp%3A%2F%2Ftracker.leechers-paradise.org%3A6969&tr=udp%3A%2F%2Ftracker.opentrackr.org%3A1337&tr=wss%3A%2F%2Ftracker.btorrent.xyz&tr=wss%3A%2F%2Ftracker.fastcast.nz&tr=wss%3A%2F%2Ftracker.openwebtorrent.com
 ```
+
+## Merge History
+
+PRISM absorbed TorrentPlayer (2026-02-12). The streaming player that was TorrentPlayer's entire purpose is now PRISM's `index.html`. The original TypeScript/Vite/Node.js architecture was consolidated into a single self-contained HTML file using browser-side WebTorrent. See `merge-ancestry.json` for details.

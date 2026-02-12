@@ -4,17 +4,15 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PRISM</title>
+  <script src="https://cdn.jsdelivr.net/npm/webtorrent@latest/webtorrent.min.js"></script>
   <style>
     :root {
       --bg: #0a0a0a;
-      --bg-surface: #141414;
       --bg-hover: #1a1a1a;
-      --teal: #4ecdc4;
-      --teal-dim: #2a7a74;
       --text: #e0e0e0;
-      --text-dim: #666;
+      --text-dim: #555;
       --border: #2a2a2a;
-      --error: #e74c3c;
+      --error: #c0392b;
     }
 
     * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -38,8 +36,8 @@
       border: 2px dashed var(--border); border-radius: 16px;
       transition: border-color 0.2s, background 0.2s; cursor: default;
     }
-    .dropzone--active { border-color: var(--teal); background: rgba(78, 205, 196, 0.04); }
-    .dropzone__icon { font-size: 3rem; color: var(--teal); opacity: 0.7; }
+    .dropzone--active { border-color: var(--text); background: rgba(255,255,255,0.02); }
+    .dropzone__icon { font-size: 3rem; color: var(--text); opacity: 0.5; }
     .dropzone__title { font-size: 1.5rem; font-weight: 600; letter-spacing: -0.02em; }
     .dropzone__hint { color: var(--text-dim); font-size: 0.9rem; }
     .dropzone__input-row { display: flex; gap: 0.5rem; width: 100%; margin-top: 0.5rem; }
@@ -49,10 +47,10 @@
       color: var(--text); font-size: 0.85rem; font-family: monospace;
       outline: none; transition: border-color 0.2s;
     }
-    .dropzone__input:focus { border-color: var(--teal); }
+    .dropzone__input:focus { border-color: var(--text-dim); }
     .dropzone__input::placeholder { color: var(--text-dim); }
     .dropzone__go {
-      padding: 0.6rem 1.2rem; background: var(--teal); color: var(--bg);
+      padding: 0.6rem 1.2rem; background: var(--text); color: var(--bg);
       border: none; border-radius: 8px; font-weight: 600; font-size: 0.85rem;
       cursor: pointer; transition: opacity 0.2s;
     }
@@ -62,7 +60,7 @@
     .loader { display: flex; flex-direction: column; align-items: center; gap: 1.2rem; }
     .loader__spinner {
       width: 48px; height: 48px; border: 3px solid var(--border);
-      border-top-color: var(--teal); border-radius: 50%; animation: spin 0.8s linear infinite;
+      border-top-color: var(--text); border-radius: 50%; animation: spin 0.8s linear infinite;
     }
     @keyframes spin { to { transform: rotate(360deg); } }
     .loader__text { font-size: 1rem; color: var(--text); }
@@ -85,7 +83,7 @@
     }
     .player__controls--visible, .player:hover .player__controls { opacity: 1; }
     .player__btn {
-      background: none; border: none; color: var(--text); font-size: 1.1rem;
+      background: none; border: none; color: #fff; font-size: 1.1rem;
       cursor: pointer; padding: 0.2rem 0.4rem; opacity: 0.9;
       transition: opacity 0.2s; line-height: 1;
     }
@@ -94,45 +92,45 @@
       width: 8px; height: 8px; border-radius: 50%; background: var(--text-dim);
       flex-shrink: 0; transition: background 0.3s;
     }
-    .player__status-dot--active { background: var(--teal); animation: pulse 1.5s ease-in-out infinite; }
+    .player__status-dot--active { background: #fff; animation: pulse 1.5s ease-in-out infinite; }
     @keyframes pulse {
-      0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(78, 205, 196, 0.4); }
-      50% { opacity: 0.7; box-shadow: 0 0 8px 4px rgba(78, 205, 196, 0.2); }
+      0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(255,255,255,0.3); }
+      50% { opacity: 0.7; box-shadow: 0 0 8px 4px rgba(255,255,255,0.15); }
     }
     .player__seek-wrapper { flex: 1; position: relative; height: 20px; display: flex; align-items: center; }
     .player__download-progress {
       position: absolute; left: 0; top: 50%; transform: translateY(-50%);
-      height: 4px; background: var(--teal-dim); border-radius: 2px;
+      height: 4px; background: rgba(255,255,255,0.2); border-radius: 2px;
       width: 0%; pointer-events: none; transition: width 0.5s;
     }
     .player__seek {
       width: 100%; height: 4px; -webkit-appearance: none; appearance: none;
-      background: var(--border); border-radius: 2px; outline: none;
+      background: rgba(255,255,255,0.15); border-radius: 2px; outline: none;
       cursor: pointer; position: relative; z-index: 1;
     }
     .player__seek::-webkit-slider-thumb {
       -webkit-appearance: none; width: 12px; height: 12px;
-      border-radius: 50%; background: var(--teal); cursor: pointer;
+      border-radius: 50%; background: #fff; cursor: pointer;
     }
     .player__seek::-moz-range-thumb {
       width: 12px; height: 12px; border-radius: 50%;
-      background: var(--teal); cursor: pointer; border: none;
+      background: #fff; cursor: pointer; border: none;
     }
     .player__time {
-      font-size: 0.75rem; color: var(--text-dim); font-variant-numeric: tabular-nums;
+      font-size: 0.75rem; color: rgba(255,255,255,0.5); font-variant-numeric: tabular-nums;
       white-space: nowrap; min-width: 85px; text-align: center;
     }
     .player__volume {
       width: 70px; height: 4px; -webkit-appearance: none; appearance: none;
-      background: var(--border); border-radius: 2px; outline: none; cursor: pointer;
+      background: rgba(255,255,255,0.15); border-radius: 2px; outline: none; cursor: pointer;
     }
     .player__volume::-webkit-slider-thumb {
       -webkit-appearance: none; width: 10px; height: 10px;
-      border-radius: 50%; background: var(--text); cursor: pointer;
+      border-radius: 50%; background: #fff; cursor: pointer;
     }
     .player__volume::-moz-range-thumb {
       width: 10px; height: 10px; border-radius: 50%;
-      background: var(--text); cursor: pointer; border: none;
+      background: #fff; cursor: pointer; border: none;
     }
 
     /* ── Post-play ── */
@@ -149,7 +147,7 @@
       border: 1px solid var(--border); background: transparent; color: var(--text);
     }
     .post-play__btn:hover { background: var(--bg-hover); }
-    .post-play__btn--primary { background: var(--teal); color: var(--bg); border-color: var(--teal); }
+    .post-play__btn--primary { background: var(--text); color: var(--bg); border-color: var(--text); }
     .post-play__btn--primary:hover { opacity: 0.85; }
 
     /* ── Error toast ── */
@@ -167,59 +165,17 @@
 <body>
   <div id="app"></div>
   <script>
-    // ── Server base URL ──
-    // When served by the backend, use relative URLs.
-    // When loaded from file:// or blob://, fall back to localhost:3000.
-    const SERVER = (location.protocol === 'http:' || location.protocol === 'https:')
-      && location.host ? '' : 'http://localhost:3000';
-    const WS_URL = SERVER
-      ? SERVER.replace(/^http/, 'ws') + '/ws'
-      : ((location.protocol === 'https:' ? 'wss:' : 'ws:') + '//' + location.host + '/ws');
-
-    // ── TorrentBridge ──
-    class TorrentBridge {
-      constructor() { this.ws = null; this.listeners = new Set(); this.reconnectTimer = null; }
-
-      connect() {
-        this.ws = new WebSocket(WS_URL);
-        this.ws.onopen = () => this._emit({ type: 'connected' });
-        this.ws.onmessage = (e) => { try { this._emit(JSON.parse(e.data)); } catch {} };
-        this.ws.onclose = () => { this._emit({ type: 'disconnected' }); this._reconnect(); };
-        this.ws.onerror = () => { if (this.ws) this.ws.close(); };
-      }
-
-      _reconnect() {
-        if (this.reconnectTimer) return;
-        this.reconnectTimer = setTimeout(() => { this.reconnectTimer = null; this.connect(); }, 2000);
-      }
-
-      on(listener) { this.listeners.add(listener); return () => this.listeners.delete(listener); }
-      _emit(event) { for (const fn of this.listeners) fn(event); }
-
-      async addMagnet(magnet) {
-        const res = await fetch(SERVER + '/api/add', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ magnet })
-        });
-        if (!res.ok) { const err = await res.json(); throw new Error(err.error || 'Failed to add torrent'); }
-        return res.json();
-      }
-
-      async stop(id) { await fetch(SERVER + '/api/stop/' + id, { method: 'POST' }); }
-
-      disconnect() {
-        if (this.reconnectTimer) { clearTimeout(this.reconnectTimer); this.reconnectTimer = null; }
-        if (this.ws) this.ws.close(); this.ws = null;
-      }
-    }
+    // ── WebTorrent client (browser-only, WebRTC peers) ──
+    var client = new WebTorrent();
+    var currentTorrent = null;
+    var infoInterval = null;
 
     function parseWebloc(xmlText) {
-      const doc = new DOMParser().parseFromString(xmlText, 'text/xml');
-      const keys = doc.getElementsByTagName('key');
-      for (let i = 0; i < keys.length; i++) {
+      var doc = new DOMParser().parseFromString(xmlText, 'text/xml');
+      var keys = doc.getElementsByTagName('key');
+      for (var i = 0; i < keys.length; i++) {
         if (keys[i].textContent === 'URL') {
-          const next = keys[i].nextElementSibling;
+          var next = keys[i].nextElementSibling;
           if (next && next.tagName === 'string') return next.textContent;
         }
       }
@@ -253,7 +209,7 @@
         this.playBtn.onclick = () => this.togglePlay();
         this.controls.appendChild(this.playBtn);
 
-        const seekWrapper = document.createElement('div');
+        var seekWrapper = document.createElement('div');
         seekWrapper.className = 'player__seek-wrapper';
         this.controls.appendChild(seekWrapper);
 
@@ -299,7 +255,7 @@
         this.video.onended = () => { this.playBtn.textContent = '\u25B6'; this.setStreaming(false); if (this.onEnded) this.onEnded(); };
         this.video.onclick = () => this.togglePlay();
         this.video.onerror = () => {
-          const err = this.video.error;
+          var err = this.video.error;
           if (this.onError) this.onError(err ? 'Playback error: ' + (err.message || 'unknown codec or format issue') : 'Playback error');
         };
 
@@ -307,9 +263,7 @@
         this.container.onmouseleave = () => this.scheduleHide();
       }
 
-      load(url) { this.video.src = url; this.video.load(); }
       play() { this.video.play().catch(() => {}); this.playBtn.textContent = '\u23F8'; }
-      currentSrc() { return this.video.src; }
 
       togglePlay() {
         if (this.video.paused) { this.video.play(); this.playBtn.textContent = '\u23F8'; }
@@ -351,8 +305,8 @@
     }
 
     function formatTime(sec) {
-      const m = Math.floor(sec / 60);
-      const s = Math.floor(sec % 60);
+      var m = Math.floor(sec / 60);
+      var s = Math.floor(sec % 60);
       return m + ':' + String(s).padStart(2, '0');
     }
 
@@ -363,11 +317,9 @@
     }
 
     // ── State machine ──
-    const app = document.getElementById('app');
-    const bridge = new TorrentBridge();
-    let state = 'EMPTY';
-    let currentTorrentId = null;
-    let player = null;
+    var app = document.getElementById('app');
+    var state = 'EMPTY';
+    var player = null;
 
     function render() {
       if (state === 'POST_PLAY' && player) { removeOverlay(); renderPostPlay(); return; }
@@ -379,74 +331,74 @@
       else if (state === 'STREAMING') renderStreaming();
     }
 
-    function removeOverlay() { const el = app.querySelector('.post-play'); if (el) el.remove(); }
+    function removeOverlay() { var el = app.querySelector('.post-play'); if (el) el.remove(); }
 
     function renderEmpty() {
-      const dz = document.createElement('div');
+      var dz = document.createElement('div');
       dz.className = 'dropzone';
 
-      const icon = document.createElement('div');
+      var icon = document.createElement('div');
       icon.className = 'dropzone__icon';
       icon.textContent = '\u25B6';
       dz.appendChild(icon);
 
-      const title = document.createElement('h1');
+      var title = document.createElement('h1');
       title.className = 'dropzone__title';
       title.textContent = 'PRISM';
       dz.appendChild(title);
 
-      const hint = document.createElement('p');
+      var hint = document.createElement('p');
       hint.className = 'dropzone__hint';
       hint.textContent = 'Drop a .webloc file or paste a magnet link';
       dz.appendChild(hint);
 
-      const row = document.createElement('div');
+      var row = document.createElement('div');
       row.className = 'dropzone__input-row';
 
-      const input = document.createElement('input');
+      var input = document.createElement('input');
       input.type = 'text';
       input.className = 'dropzone__input';
       input.placeholder = 'magnet:?xt=urn:btih:...';
       row.appendChild(input);
 
-      const go = document.createElement('button');
+      var go = document.createElement('button');
       go.className = 'dropzone__go';
       go.textContent = 'Play';
-      go.onclick = () => { const m = input.value.trim(); if (m) startMagnet(m); };
-      input.onkeydown = (e) => { if (e.key === 'Enter') { const m = input.value.trim(); if (m) startMagnet(m); } };
+      go.onclick = function() { var m = input.value.trim(); if (m) startMagnet(m); };
+      input.onkeydown = function(e) { if (e.key === 'Enter') { var m = input.value.trim(); if (m) startMagnet(m); } };
       row.appendChild(go);
       dz.appendChild(row);
 
-      dz.ondragover = (e) => { e.preventDefault(); dz.classList.add('dropzone--active'); };
-      dz.ondragleave = () => dz.classList.remove('dropzone--active');
-      dz.ondrop = (e) => { e.preventDefault(); dz.classList.remove('dropzone--active'); handleDrop(e); };
+      dz.ondragover = function(e) { e.preventDefault(); dz.classList.add('dropzone--active'); };
+      dz.ondragleave = function() { dz.classList.remove('dropzone--active'); };
+      dz.ondrop = function(e) { e.preventDefault(); dz.classList.remove('dropzone--active'); handleDrop(e); };
 
       app.appendChild(dz);
     }
 
     function renderLoading() {
-      const loader = document.createElement('div');
+      var loader = document.createElement('div');
       loader.className = 'loader';
 
-      const spinner = document.createElement('div');
+      var spinner = document.createElement('div');
       spinner.className = 'loader__spinner';
       loader.appendChild(spinner);
 
-      const text = document.createElement('p');
+      var text = document.createElement('p');
       text.className = 'loader__text';
       text.id = 'loader-text';
       text.textContent = 'Connecting to peers...';
       loader.appendChild(text);
 
-      const peers = document.createElement('p');
+      var peers = document.createElement('p');
       peers.className = 'loader__peers';
       peers.id = 'loader-peers';
       loader.appendChild(peers);
 
-      const cancel = document.createElement('button');
+      var cancel = document.createElement('button');
       cancel.className = 'loader__cancel';
       cancel.textContent = 'Cancel';
-      cancel.onclick = () => { if (currentTorrentId) bridge.stop(currentTorrentId); transition('EMPTY'); };
+      cancel.onclick = function() { cleanup(); transition('EMPTY'); };
       loader.appendChild(cancel);
 
       app.appendChild(loader);
@@ -455,33 +407,35 @@
     function renderStreaming() {
       if (!player) {
         player = new Player(app);
-        player.onEnded = () => transition('POST_PLAY');
-        player.onError = (msg) => { showError(msg); cleanup(); transition('EMPTY'); };
+        player.onEnded = function() { transition('POST_PLAY'); };
+        player.onError = function(msg) { showError(msg); cleanup(); transition('EMPTY'); };
       }
     }
 
     function renderPostPlay() {
-      const pp = document.createElement('div');
+      var pp = document.createElement('div');
       pp.className = 'post-play';
 
-      const msg = document.createElement('h2');
+      var msg = document.createElement('h2');
       msg.className = 'post-play__title';
       msg.textContent = 'Playback finished';
       pp.appendChild(msg);
 
-      const actions = document.createElement('div');
+      var actions = document.createElement('div');
       actions.className = 'post-play__actions';
 
-      const replay = document.createElement('button');
+      var replay = document.createElement('button');
       replay.className = 'post-play__btn';
       replay.textContent = 'Replay';
-      replay.onclick = () => { if (player) { player.load(player.currentSrc()); player.play(); transition('STREAMING'); } };
+      replay.onclick = function() {
+        if (player) { player.video.currentTime = 0; player.play(); transition('STREAMING'); }
+      };
       actions.appendChild(replay);
 
-      const newBtn = document.createElement('button');
+      var newBtn = document.createElement('button');
       newBtn.className = 'post-play__btn post-play__btn--primary';
       newBtn.textContent = 'Load New';
-      newBtn.onclick = () => { cleanup(); transition('EMPTY'); };
+      newBtn.onclick = function() { cleanup(); transition('EMPTY'); };
       actions.appendChild(newBtn);
 
       pp.appendChild(actions);
@@ -490,37 +444,66 @@
 
     function transition(s) { state = s; render(); }
 
-    async function startMagnet(magnet) {
+    function startMagnet(magnet) {
       if (!magnet.startsWith('magnet:')) { showError('Not a valid magnet link'); return; }
-      transition('LOADING');
-      try {
-        const res = await bridge.addMagnet(magnet);
-        currentTorrentId = res.id;
-        if (res.ready && res.streamUrl) startPlayback(res.streamUrl);
-      } catch (err) {
-        showError(err.message || 'Failed to add torrent');
-        transition('EMPTY');
-      }
-    }
 
-    function startPlayback(url) {
-      transition('STREAMING');
-      if (player) { player.load(url); player.play(); player.setStreaming(true); }
+      cleanup();
+      transition('LOADING');
+
+      var torrent = client.add(magnet);
+      currentTorrent = torrent;
+
+      // Poll for peer info during loading
+      infoInterval = setInterval(function() {
+        if (state !== 'LOADING') { clearInterval(infoInterval); infoInterval = null; return; }
+        var lt = document.getElementById('loader-text');
+        var lp = document.getElementById('loader-peers');
+        if (lt && torrent.numPeers > 0) lt.textContent = 'Buffering...';
+        if (lp) lp.textContent = torrent.numPeers + ' peer' + (torrent.numPeers !== 1 ? 's' : '') + ' \u00B7 ' + formatSpeed(torrent.downloadSpeed);
+      }, 1000);
+
+      torrent.on('ready', function() {
+        if (infoInterval) { clearInterval(infoInterval); infoInterval = null; }
+
+        // Find the largest video file
+        var file = torrent.files.reduce(function(a, b) { return a.length > b.length ? a : b; });
+
+        transition('STREAMING');
+        file.renderTo(player.video, function(err) {
+          if (err) { showError(err.message || 'Failed to render video'); cleanup(); transition('EMPTY'); }
+        });
+        player.play();
+        player.setStreaming(true);
+      });
+
+      torrent.on('download', function() {
+        if (player) player.setDownloadProgress(torrent.progress);
+      });
+
+      torrent.on('done', function() {
+        if (player) { player.setDownloadProgress(1); player.setStreaming(false); }
+      });
+
+      torrent.on('error', function(err) {
+        if (infoInterval) { clearInterval(infoInterval); infoInterval = null; }
+        showError(err.message || 'Torrent error');
+        if (state === 'LOADING') transition('EMPTY');
+      });
     }
 
     function handleDrop(e) {
-      const text = (e.dataTransfer && (e.dataTransfer.getData('text/plain') || e.dataTransfer.getData('text/uri-list'))) || '';
+      var text = (e.dataTransfer && (e.dataTransfer.getData('text/plain') || e.dataTransfer.getData('text/uri-list'))) || '';
       if (text.startsWith('magnet:')) { startMagnet(text.trim()); return; }
-      const files = e.dataTransfer && e.dataTransfer.files;
+      var files = e.dataTransfer && e.dataTransfer.files;
       if (!files || files.length === 0) { if (text) showError('Not a magnet link'); return; }
-      const file = files[0];
+      var file = files[0];
       if (file.name.endsWith('.webloc')) {
-        const reader = new FileReader();
-        reader.onload = () => { const url = parseWebloc(reader.result); if (url && url.startsWith('magnet:')) startMagnet(url); else showError('No magnet link found in .webloc file'); };
+        var reader = new FileReader();
+        reader.onload = function() { var url = parseWebloc(reader.result); if (url && url.startsWith('magnet:')) startMagnet(url); else showError('No magnet link found in .webloc file'); };
         reader.readAsText(file);
       } else if (file.type === 'text/plain' || file.name.endsWith('.txt')) {
-        const reader = new FileReader();
-        reader.onload = () => { const t = reader.result.trim(); if (t.startsWith('magnet:')) startMagnet(t); else showError('No magnet link found in file'); };
+        var reader = new FileReader();
+        reader.onload = function() { var t = reader.result.trim(); if (t.startsWith('magnet:')) startMagnet(t); else showError('No magnet link found in file'); };
         reader.readAsText(file);
       } else {
         showError('Drop a .webloc file or drag a magnet link');
@@ -528,50 +511,24 @@
     }
 
     function cleanup() {
-      if (currentTorrentId) { bridge.stop(currentTorrentId); currentTorrentId = null; }
+      if (infoInterval) { clearInterval(infoInterval); infoInterval = null; }
+      if (currentTorrent) { currentTorrent.destroy(); currentTorrent = null; }
       if (player) { player.destroy(); player = null; }
     }
 
     function showError(message) {
-      const existing = document.querySelector('.error-toast');
+      var existing = document.querySelector('.error-toast');
       if (existing) existing.remove();
-      const toast = document.createElement('div');
+      var toast = document.createElement('div');
       toast.className = 'error-toast';
       toast.textContent = message;
       document.body.appendChild(toast);
-      setTimeout(() => toast.remove(), 4000);
+      setTimeout(function() { toast.remove(); }, 4000);
     }
 
-    // ── WebSocket events ──
-    bridge.on((event) => {
-      if (event.id && event.id !== currentTorrentId) return;
-      switch (event.type) {
-        case 'ready':
-          if (state === 'LOADING') startPlayback(event.streamUrl);
-          break;
-        case 'progress':
-          if (state === 'LOADING') {
-            const lt = document.getElementById('loader-text');
-            const lp = document.getElementById('loader-peers');
-            if (lt && event.numPeers > 0) lt.textContent = 'Buffering...';
-            if (lp) lp.textContent = event.numPeers + ' peer' + (event.numPeers !== 1 ? 's' : '') + ' \u00B7 ' + formatSpeed(event.downloadSpeed);
-          }
-          if (state === 'STREAMING' && player) player.setDownloadProgress(event.progress);
-          break;
-        case 'done':
-          if (player) { player.setDownloadProgress(1); player.setStreaming(false); }
-          break;
-        case 'error':
-          showError(event.message);
-          if (state === 'LOADING') transition('EMPTY');
-          break;
-      }
-    });
+    document.addEventListener('dragover', function(e) { e.preventDefault(); });
+    document.addEventListener('drop', function(e) { e.preventDefault(); if (state === 'EMPTY') handleDrop(e); });
 
-    document.addEventListener('dragover', (e) => e.preventDefault());
-    document.addEventListener('drop', (e) => { e.preventDefault(); if (state === 'EMPTY') handleDrop(e); });
-
-    bridge.connect();
     render();
   </script>
 </body>
