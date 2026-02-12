@@ -19,6 +19,7 @@
 
 const http = require('http');
 const path = require('path');
+const { pathToFileURL } = require('url');
 
 class PRISMBridge {
   constructor() {
@@ -33,9 +34,9 @@ class PRISMBridge {
    * @returns {Promise<number>} The port the HTTP server is listening on.
    */
   async start() {
-    // WebTorrent v2+ is ESM-only — must use dynamic import()
+    // WebTorrent v2+ is ESM-only — must use dynamic import() with file:// URL
     const wtPath = path.join(__dirname, 'node_modules', 'webtorrent', 'index.js');
-    const { default: WebTorrent } = await import(wtPath);
+    const { default: WebTorrent } = await import(pathToFileURL(wtPath).href);
     this.client = new WebTorrent();
 
     return new Promise((resolve, reject) => {
