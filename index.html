@@ -750,8 +750,9 @@
             mimeType: mimeType
           }, [channel.port2]);
 
-          // Point the video element at the SW-intercepted URL
-          var streamUrl = '/prism-stream/' + streamId;
+          // Point the video element at the SW-intercepted URL (scope-aware for GitHub Pages)
+          var swScope = navigator.serviceWorker.controller.scriptURL.replace(/sw\.js$/, '');
+          var streamUrl = swScope + 'prism-stream/' + streamId;
           console.log('[PRISM] Service worker streaming via ' + streamUrl);
           player.video.src = streamUrl;
 

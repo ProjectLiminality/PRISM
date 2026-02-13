@@ -11,7 +11,8 @@
  * using createReadStream and sends the bytes back through the channel.
  */
 
-const STREAM_PREFIX = '/prism-stream/';
+// Dynamic prefix based on SW scope — works at `/` (localhost) and `/PRISM/` (GitHub Pages)
+const STREAM_PREFIX = new URL('prism-stream/', self.registration.scope).pathname;
 
 // Active streams: id -> { fileSize, mimeType, port (MessagePort) }
 const streams = new Map();
