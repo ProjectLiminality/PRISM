@@ -168,7 +168,8 @@
     // If running inside an Electron host (Obsidian/InterBrain), the parent
     // sends { type: 'prism-bridge', port: N } via postMessage. We use the
     // bridge's local HTTP server for TCP/UDP torrent access. Otherwise we
-    // fall back to browser WebTorrent (WebRTC only).
+    // fall back to browser WebTorrent (WebRTC only) with a service worker
+    // that provides range-request support for video playback.
     var bridgePort = null;
     var bridgeReady = false;
     var pendingMagnet = null;
@@ -177,6 +178,8 @@
     var client = null; // browser WebTorrent, created only if no bridge
     var currentTorrent = null;
     var infoInterval = null;
+    var swReady = false;
+    var swRegistration = null;
 
     window.addEventListener('message', function(e) {
       if (e.data && e.data.type === 'prism-bridge') {
@@ -188,6 +191,29 @@
 
     // Ask parent for bridge (parent responds if bridge is running)
     try { window.parent.postMessage({ type: 'prism-bridge-probe' }, '*'); } catch(e) {}
+
+    // Register service worker for browser-mode range-request support
+    if ('serviceWorker' in navigator && !window.frameElement) {
+      // Only register SW when NOT in an iframe (Electron bridge handles its own streaming)
+      navigator.serviceWorker.register('sw.js').then(function(reg) {
+        swRegistration = reg;
+        // Wait for the SW to be active
+        var sw = reg.active || reg.installing || reg.waiting;
+        if (sw && sw.state === 'activated') {
+          swReady = true;
+          console.log('[PRISM] Service worker ready');
+        } else if (sw) {
+          sw.addEventListener('statechange', function() {
+            if (sw.state === 'activated') {
+              swReady = true;
+              console.log('[PRISM] Service worker activated');
+            }
+          });
+        }
+      }).catch(function(err) {
+        console.warn('[PRISM] Service worker registration failed:', err.message);
+      });
+    }
 
     // Wait briefly for bridge response before initializing
     setTimeout(function() {
@@ -302,6 +328,8 @@
         this.video.onended = () => { this.playBtn.textContent = '\u25B6'; this.setStreaming(false); if (this.onEnded) this.onEnded(); };
         this.video.onclick = () => this.togglePlay();
         this.video.onerror = () => {
+          // Ignore errors when src hasn't been set yet (MediaSource setup in progress)
+          if (!this.video.src || this.video.src === '' || this.video.src === window.location.href) return;
           var err = this.video.error;
           if (this.onError) this.onError(err ? 'Playback error: ' + (err.message || 'unknown codec or format issue') : 'Playback error');
         };
@@ -566,6 +594,8 @@
       // Remove any existing torrent with the same infoHash to avoid double-pipe
       client.torrents.slice().forEach(function(t) { t.destroy(); });
 
+      console.log('[PRISM] Browser mode: adding magnet...');
+
       var torrent = client.add(magnet, {
         announce: [
           'wss://tracker.openwebtorrent.com',
@@ -576,6 +606,50 @@
       currentTorrent = torrent;
       var rendered = false;
 
+      // ── Diagnostic logging ──
+      torrent.on('infoHash', function() {
+        console.log('[PRISM] infoHash resolved:', torrent.infoHash);
+      });
+
+      torrent.on('metadata', function() {
+        console.log('[PRISM] metadata received — files:', torrent.files.map(function(f) { return f.name + ' (' + f.length + ' bytes)'; }));
+      });
+
+      torrent.on('warning', function(warn) {
+        console.warn('[PRISM] warning:', warn.message || warn);
+      });
+
+      torrent.on('wire', function(wire) {
+        console.log('[PRISM] new peer wire connected — type:', wire.type, 'remoteAddress:', wire.remoteAddress || 'WebRTC');
+        wire.on('close', function() {
+          console.log('[PRISM] peer wire closed');
+        });
+      });
+
+      // Log tracker events if available
+      if (torrent.discovery && torrent.discovery.tracker) {
+        torrent.discovery.tracker.on('update', function(data) {
+          console.log('[PRISM] tracker update:', JSON.stringify(data));
+        });
+        torrent.discovery.tracker.on('warning', function(err) {
+          console.warn('[PRISM] tracker warning:', err.message || err);
+        });
+        torrent.discovery.tracker.on('error', function(err) {
+          console.error('[PRISM] tracker error:', err.message || err);
+        });
+      }
+
+      // Periodic diagnostic every 5 seconds
+      var diagInterval = setInterval(function() {
+        if (!currentTorrent || currentTorrent !== torrent) { clearInterval(diagInterval); return; }
+        console.log('[PRISM] diag — peers:', torrent.numPeers,
+          'downloaded:', (torrent.downloaded / 1024).toFixed(0) + 'KB',
+          'progress:', (torrent.progress * 100).toFixed(1) + '%',
+          'downloadSpeed:', formatSpeed(torrent.downloadSpeed),
+          'ready:', torrent.ready,
+          'files:', torrent.files.length);
+      }, 5000);
+
       infoInterval = setInterval(function() {
         if (state !== 'LOADING') { clearInterval(infoInterval); infoInterval = null; return; }
         var lt = document.getElementById('loader-text');
@@ -585,18 +659,143 @@
       }, 1000);
 
       torrent.on('ready', function() {
+        console.log('[PRISM] torrent READY — files:', torrent.files.length, 'peers:', torrent.numPeers);
         if (rendered) return;
         rendered = true;
         if (infoInterval) { clearInterval(infoInterval); infoInterval = null; }
         var file = torrent.files.reduce(function(a, b) { return a.length > b.length ? a : b; });
+        console.log('[PRISM] selected file:', file.name, '(' + file.length + ' bytes)');
+
+        // Deselect non-video files to focus download bandwidth
+        torrent.files.forEach(function(f) {
+          if (f !== file) f.deselect();
+        });
+
         transition('STREAMING');
-        file.renderTo(player.video, { controls: false, autoplay: false }, function(err) {
-          if (err) { showError(err.message || 'Failed to render video'); cleanup(); transition('EMPTY'); return; }
+
+        // Determine MIME type
+        var ext = file.name.split('.').pop().toLowerCase();
+        var mimeMap = { mp4: 'video/mp4', webm: 'video/webm', mkv: 'video/x-matroska', avi: 'video/x-msvideo', mov: 'video/quicktime', ogg: 'video/ogg' };
+        var mimeType = mimeMap[ext] || 'video/mp4';
+
+        if (swReady && navigator.serviceWorker.controller) {
+          // ── Service Worker mode: range-request streaming ──
+          // Register this file with the SW, providing a MessagePort for data requests.
+          // The SW intercepts range requests to /prism-stream/<id> and asks us for data.
+          var streamId = torrent.infoHash;
+          var channel = new MessageChannel();
+
+          // Handle data requests from the service worker.
+          // The browser will seek to the END of the file first (to read the
+          // moov atom for MP4 metadata), then seek back to the start.
+          // WebTorrent downloads sequentially, so end-of-file data won't be
+          // available immediately. We use critical() to prioritize the
+          // requested pieces, and createReadStream will wait for data.
+          channel.port1.onmessage = function(e) {
+            if (e.data && e.data.type === 'read') {
+              var start = e.data.start;
+              var end = e.data.end;
+              var responsePort = e.ports[0];
+
+              console.log('[PRISM] SW requesting bytes ' + start + '-' + end +
+                ' (' + ((end - start + 1) / 1024).toFixed(0) + ' KB)');
+
+              // Prioritize these pieces so WebTorrent downloads them next.
+              // critical() tells the torrent to download these byte ranges
+              // with highest priority (ahead of sequential download).
+              try {
+                var pieceLength = torrent.pieceLength;
+                if (pieceLength) {
+                  // Convert byte range to piece indices (relative to file offset in torrent)
+                  var fileOffset = file.offset || 0;
+                  var startPiece = Math.floor((fileOffset + start) / pieceLength);
+                  var endPiece = Math.floor((fileOffset + end) / pieceLength);
+                  console.log('[PRISM] prioritizing pieces ' + startPiece + '-' + endPiece);
+                  torrent.critical(startPiece, endPiece);
+                }
+              } catch(err) {
+                console.warn('[PRISM] critical() not available:', err.message);
+              }
+
+              // createReadStream will wait for pieces to download if needed
+              var stream = file.createReadStream({ start: start, end: end });
+              var chunks = [];
+
+              stream.on('data', function(chunk) {
+                chunks.push(chunk instanceof Uint8Array ? chunk : new Uint8Array(chunk));
+              });
+
+              stream.on('end', function() {
+                var totalLen = 0;
+                chunks.forEach(function(c) { totalLen += c.length; });
+                var merged = new Uint8Array(totalLen);
+                var offset = 0;
+                chunks.forEach(function(c) { merged.set(c, offset); offset += c.length; });
+                console.log('[PRISM] serving ' + totalLen + ' bytes to SW');
+                responsePort.postMessage({ buffer: merged.buffer }, [merged.buffer]);
+              });
+
+              stream.on('error', function(err) {
+                console.error('[PRISM] stream read error for SW:', err);
+                responsePort.postMessage({ error: err.message || 'Read error' });
+              });
+            }
+          };
+
+          // Register with SW
+          navigator.serviceWorker.controller.postMessage({
+            type: 'register-stream',
+            id: streamId,
+            fileSize: file.length,
+            mimeType: mimeType
+          }, [channel.port2]);
+
+          // Point the video element at the SW-intercepted URL
+          var streamUrl = '/prism-stream/' + streamId;
+          console.log('[PRISM] Service worker streaming via ' + streamUrl);
+          player.video.src = streamUrl;
+
+          player.video.addEventListener('canplay', function onCanPlay() {
+            player.video.removeEventListener('canplay', onCanPlay);
+            console.log('[PRISM] video canplay (SW mode)');
+            player.play();
+          });
+
+          player.video.addEventListener('error', function onErr() {
+            var err = player.video.error;
+            console.error('[PRISM] video error (SW mode):', err ? err.message : 'unknown');
+          });
+
+        } else {
+          // ── Fallback: renderTo (works for small files / fragmented MP4 / WebM) ──
+          console.log('[PRISM] No service worker — using renderTo fallback');
+          console.log('[PRISM] NOTE: Large unfragmented MP4s will not stream without SW');
+
+          window.addEventListener('error', function catchPipeError(e) {
+            if (e.error && e.error.message && e.error.message.indexOf('Can only pipe to one destination') !== -1) {
+              e.preventDefault();
+              console.log('[PRISM] caught videostream pipe error — safe to ignore');
+              return true;
+            }
+          });
+
+          file.renderTo(player.video, { autoplay: true, controls: false }, function(err) {
+            if (err) {
+              console.error('[PRISM] renderTo error:', err);
+              showError(err.message || 'Failed to render video');
+              cleanup(); transition('EMPTY');
+              return;
+            }
+            console.log('[PRISM] renderTo callback complete');
+          });
+        }
+
+        player.video.addEventListener('canplay', function onCanPlay() {
+          player.video.removeEventListener('canplay', onCanPlay);
+          console.log('[PRISM] video canplay');
+          player.playBtn.textContent = '\u23F8';
         });
-        player.video.addEventListener('loadeddata', function onLoaded() {
-          player.video.removeEventListener('loadeddata', onLoaded);
-          player.play();
-        });
+
         player.setStreaming(true);
       });
 
@@ -605,10 +804,14 @@
       });
 
       torrent.on('done', function() {
+        console.log('[PRISM] torrent DONE — fully downloaded');
+        clearInterval(diagInterval);
         if (player) { player.setDownloadProgress(1); player.setStreaming(false); }
       });
 
       torrent.on('error', function(err) {
+        console.error('[PRISM] torrent error:', err.message || err);
+        clearInterval(diagInterval);
         if (infoInterval) { clearInterval(infoInterval); infoInterval = null; }
         showError(err.message || 'Torrent error');
         if (state === 'LOADING') transition('EMPTY');
@@ -616,14 +819,43 @@
     }
 
     function handleDrop(e) {
-      var text = (e.dataTransfer && (e.dataTransfer.getData('text/plain') || e.dataTransfer.getData('text/uri-list'))) || '';
-      if (text.startsWith('magnet:')) { startMagnet(text.trim()); return; }
+      // Collect all text data the browser gives us
+      var text = '';
+      var uriList = '';
+      if (e.dataTransfer) {
+        text = e.dataTransfer.getData('text/plain') || '';
+        uriList = e.dataTransfer.getData('text/uri-list') || '';
+      }
+
+      // Check if any of the text data contains a magnet link
+      // (macOS may resolve .webloc files into their URL before delivering)
+      var allText = text + '\n' + uriList;
+      var magnetMatch = allText.match(/(magnet:\?[^\s]+)/);
+      if (magnetMatch) { startMagnet(magnetMatch[1].trim()); return; }
+
+      // Check for dropped files
       var files = e.dataTransfer && e.dataTransfer.files;
-      if (!files || files.length === 0) { if (text) showError('Not a magnet link'); return; }
+      if (!files || files.length === 0) {
+        // No files and no magnet in text — show what we got for debugging
+        if (text || uriList) {
+          console.log('[PRISM] drop had text but no magnet — text:', JSON.stringify(text), 'uri-list:', JSON.stringify(uriList));
+          showError('No magnet link found in dropped content');
+        }
+        return;
+      }
       var file = files[0];
+      console.log('[PRISM] dropped file:', file.name, 'type:', file.type, 'size:', file.size);
       if (file.name.endsWith('.webloc')) {
         var reader = new FileReader();
-        reader.onload = function() { var url = parseWebloc(reader.result); if (url && url.startsWith('magnet:')) startMagnet(url); else showError('No magnet link found in .webloc file'); };
+        reader.onload = function() {
+          // Try XML parse first (.webloc is a plist)
+          var url = parseWebloc(reader.result);
+          if (url && url.startsWith('magnet:')) { startMagnet(url); return; }
+          // Fallback: maybe the content itself contains a magnet link
+          var m = reader.result.match(/(magnet:\?[^\s<"]+)/);
+          if (m) { startMagnet(m[1]); return; }
+          showError('No magnet link found in .webloc file');
+        };
         reader.readAsText(file);
       } else if (file.type === 'text/plain' || file.name.endsWith('.txt')) {
         var reader = new FileReader();
