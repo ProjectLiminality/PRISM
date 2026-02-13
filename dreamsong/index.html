@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PRISM - DreamSong</title>
+  <meta name="description" content="DreamSong from InterBrain - A decentralized knowledge management system">
+  <link rel="icon" type="image/png" href="./favicon.png">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue', sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      background: #000000;
+      color: #ffffff;
+      min-height: 100vh;
+      overflow-y: scroll;
+    }
+
+    #root {
+      width: 100%;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 40px 20px;
+    }
+
+    .loading {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      gap: 20px;
+    }
+
+    .loading-spinner {
+      width: 50px;
+      height: 50px;
+      border: 3px solid rgba(255, 255, 255, 0.1);
+      border-top-color: #ffffff;
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .footer {
+      margin-top: auto;
+      padding: 40px 20px;
+      text-align: center;
+      font-size: 14px;
+      color: rgba(255, 255, 255, 0.6);
+      background: #000000;
+    }
+
+    .footer a {
+      color: #ffffff;
+      text-decoration: none;
+      transition: opacity 0.2s;
+    }
+
+    .footer a:hover {
+      opacity: 0.8;
+    }
+  </style>
+  <script type="module" crossorigin src="./assets/main-BkfsSPDH.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/main-hpMK7THx.css">
+</head>
+<body>
+  <div id="root">
+    <div class="loading">
+      <div class="loading-spinner"></div>
+      <div>Loading DreamSong...</div>
+    </div>
+  </div>
+
+  <div class="footer">
+    <p>
+      Powered by <a href="https://github.com/ProjectLiminality/InterBrain" target="_blank" rel="noopener noreferrer">InterBrain</a>
+      • Part of <a href="https://opencollective.com/projectliminality" target="_blank" rel="noopener noreferrer">Project Liminality</a>
+    </p>
+  </div>
+
+  <!-- DreamSong data will be injected here -->
+  <script id="dreamsong-data" type="application/json">
+    {"dreamNodeName":"PRISM","dreamNodeId":"44ee7718-c42b-4483-a090-098d32fc9dca","dreamTalkMedia":[{"src":"./media/PRISM.png","type":"image"}],"blocks":[{"id":"d2335688df5e6a66","type":"text","text":"<p>PRISM refracts one source of truth across every platform. The white light is the uncompressed original, held and streamed through the torrent swarm. TorrentPlayer is that white light engine — the transport layer that makes everything else possible.</p>\n"},{"id":"9803d4f4d819379b-99df744dd7a74c1e","type":"media-text","media":{"type":"image","src":"./media/TorrentPlayer.png","alt":"Torrent Player","sourceDreamNodeId":"44ee7718-c42b-4483-a090-098d32fc9dca"},"text":"<p>The foundational transport layer. TorrentPlayer provides the torrent streaming capability that makes PRISM&#39;s source of truth possible — the white light that all platform mirrors refract from. Without torrent-based streaming, there is no uncensorable, uncompressed, decentralized source of truth.</p>\n","isLeftAligned":true}],"linkResolver":{}}
+  </script>
+
+</body>
+</html>
