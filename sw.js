@@ -53,20 +53,39 @@ self.addEventListener('fetch', (e) => {
   e.respondWith(handleStreamRequest(e.request, stream));
 });
 
+// Maximum chunk size served per request (2MB).
+// The browser will make follow-up range requests for more data.
+const MAX_CHUNK = 2 * 1024 * 1024;
+
 async function handleStreamRequest(request, stream) {
   const { fileSize, mimeType, port } = stream;
   const range = request.headers.get('range');
 
-  // No Range header = initial probe. Return headers only to tell
-  // the browser this resource supports range requests.
+  // No Range header = initial probe. Serve the first small chunk as a 200
+  // with Accept-Ranges to signal that range requests are supported.
+  // We MUST serve actual data (not empty body) because Safari expects
+  // Content-Length to match the body size for 200 responses.
   if (!range) {
-    console.log(`[PRISM SW] initial probe — returning headers only`);
-    return new Response('', {
-      status: 200,
+    console.log(`[PRISM SW] initial probe — serving first chunk with Accept-Ranges`);
+    const end = Math.min(MAX_CHUNK - 1, fileSize - 1);
+    const data = await requestData(port, 0, end);
+
+    if (!data) {
+      return new Response('Data not available yet', { status: 503 });
+    }
+
+    // Return 200 with full Content-Length but only partial data.
+    // This tells the browser "there's more, use Range requests to get it."
+    // Actually that's wrong — Content-Length must match body for 200.
+    // Instead, return a 206 with Content-Range even without a Range header.
+    // Browsers handle this correctly and will follow up with Range requests.
+    return new Response(data, {
+      status: 206,
       headers: {
         'Content-Type': mimeType,
-        'Content-Length': String(fileSize),
+        'Content-Range': `bytes 0-${end}/${fileSize}`,
         'Accept-Ranges': 'bytes',
+        'Content-Length': String(end + 1),
         'Cache-Control': 'no-cache'
       }
     });
@@ -77,14 +96,28 @@ async function handleStreamRequest(request, stream) {
     return new Response('Invalid range', { status: 416 });
   }
 
-  let start = parseInt(match[1], 10);
-  // For open-ended ranges (bytes=X-), serve a reasonable chunk, not the whole file.
-  // The browser will make follow-up requests for more data.
-  let end = match[2] ? parseInt(match[2], 10) : Math.min(start + 2 * 1024 * 1024 - 1, fileSize - 1);
+  const start = parseInt(match[1], 10);
+  // Cap large ranges to MAX_CHUNK per response. Browsers often request the
+  // full file (bytes=0-1712229168) but accept partial 206 responses and make
+  // follow-up requests. Small precise ranges (like moov atom seeks near EOF)
+  // are served as-is — they're typically just a few KB.
+  const requestedEnd = match[2] ? parseInt(match[2], 10) : null;
+  let end;
+  if (requestedEnd !== null) {
+    const requestedSize = requestedEnd - start + 1;
+    if (requestedSize > MAX_CHUNK) {
+      // Large range — cap it. Browser will follow up with more requests.
+      end = Math.min(start + MAX_CHUNK - 1, fileSize - 1);
+    } else {
+      // Small precise range — serve it fully (e.g., moov atom seek)
+      end = Math.min(requestedEnd, fileSize - 1);
+    }
+  } else {
+    // Open-ended range (bytes=X-) — cap to MAX_CHUNK
+    end = Math.min(start + MAX_CHUNK - 1, fileSize - 1);
+  }
 
-  // Clamp
-  if (end >= fileSize) end = fileSize - 1;
-  if (start > end) {
+  if (start > end || start >= fileSize) {
     return new Response('Range not satisfiable', {
       status: 416,
       headers: { 'Content-Range': `bytes */${fileSize}` }
@@ -92,9 +125,8 @@ async function handleStreamRequest(request, stream) {
   }
 
   const chunkSize = end - start + 1;
-  console.log(`[PRISM SW] range request: bytes ${start}-${end} (${(chunkSize / 1024).toFixed(0)} KB)`);
+  console.log(`[PRISM SW] range: bytes ${start}-${end} (${(chunkSize / 1024).toFixed(0)} KB)`);
 
-  // Request data from main thread via MessageChannel
   const data = await requestData(port, start, end);
 
   if (!data) {
