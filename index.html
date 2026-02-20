@@ -225,6 +225,13 @@
         }
       }
       render();
+
+      // Auto-start from ?magnet= query param (for iframe embeds)
+      var urlParams = new URLSearchParams(window.location.search);
+      var autoMagnet = urlParams.get('magnet');
+      if (autoMagnet) {
+        startMagnet(decodeURIComponent(autoMagnet));
+      }
     }, 300);
 
     // ── Bridge HTTP helpers ──
