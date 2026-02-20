@@ -40,12 +40,14 @@ console.log(`[publish] Vault:  ${VAULT_ROOT}`);
 
 // ── --init flow: create .prism-meta.json ──
 if (isInit) {
-  runInit();
-  process.exit(0);
+  runInitAsync().then(() => process.exit(0)).catch(err => {
+    console.error('[init] Error:', err.message || err);
+    process.exit(1);
+  });
+} else {
+  // ── Publish flow ──
+  runPublish();
 }
-
-// ── Publish flow ──
-runPublish();
 
 // ════════════════════════════════════════════════════════════════════
 // Init: create torrent metadata for video files
@@ -53,7 +55,9 @@ runPublish();
 
 async function runInitAsync() {
   const createTorrent = (await import('create-torrent')).default;
-  const parseTorrent = (await import('parse-torrent')).default;
+  const parseTorrentMod = await import('parse-torrent');
+  const parseTorrent = parseTorrentMod.default;
+  const toMagnetURI = parseTorrentMod.toMagnetURI;
 
   // Scan for video files in TARGET root
   const videos = fs.readdirSync(TARGET, { withFileTypes: true })
@@ -111,9 +115,9 @@ async function runInitAsync() {
   });
 
   // Parse torrent to extract infohash and magnet
-  const parsed = parseTorrent(torrentBuf);
+  const parsed = await parseTorrent(Buffer.from(torrentBuf));
   const infohash = parsed.infoHash;
-  const magnet = parseTorrent.toMagnetURI(parsed);
+  const magnet = toMagnetURI(parsed);
 
   // Write .prism-meta.json
   meta[videoFile] = { infohash, magnet, mirrors: {} };
@@ -122,13 +126,6 @@ async function runInitAsync() {
   console.log(`[init] Written .prism-meta.json`);
   console.log(`  infohash: ${infohash}`);
   console.log(`  magnet: ${magnet}`);
-}
-
-function runInit() {
-  runInitAsync().catch(err => {
-    console.error('[init] Error:', err.message || err);
-    process.exit(1);
-  });
 }
 
 // ════════════════════════════════════════════════════════════════════
